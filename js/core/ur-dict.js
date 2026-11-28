@@ -147,6 +147,7 @@ export const UR = {
   'Cash, cheque no…': 'نقد، چیک نمبر…', '· OPENING': '· ابتدائی', 'OPENING': 'ابتدائی',
   'New': 'نیا', 'No': 'نمبر', 'No.': 'نمبر', 'Quantities are calculated from stock movements up to the selected date; values use current prices.': 'مقداریں منتخب تاریخ تک اسٹاک کی حرکت سے نکالی جاتی ہیں؛ قیمتیں موجودہ نرخوں پر ہیں۔',
   'current balance': 'موجودہ بیلنس', 'Receivable balance': 'قابلِ وصول بیلنس', 'Payable balance': 'قابلِ ادائیگی بیلنس', 'Unpaid bills': 'غیر ادا شدہ بل',
+  'Supplier purchase details': 'سپلائر خریداری', 'Select a supplier to view purchase details': 'خریداری کی تفصیل دیکھنے کے لیے سپلائر منتخب کریں', 'Bills': 'بل', 'Purchased amount': 'خریداری کی رقم', 'Returned amount': 'واپسی کی رقم',
   // ---- units ----
   'bag': 'بوری', 'ltr': 'لیٹر', 'pkt': 'پیکٹ', 'kg': 'کلو', 'pcs': 'عدد', 'gm': 'گرام', 'ml': 'ملی لیٹر', 'ton': 'ٹن', 'box': 'ڈبہ', 'bottle': 'بوتل', 'packet': 'پیکٹ', 'acre': 'ایکڑ', 'carton': 'کارٹن', 'sachet': 'ساشے', 'tin': 'ٹن', 'can': 'کین',
   // ---- empty states, placeholders, long help text ----

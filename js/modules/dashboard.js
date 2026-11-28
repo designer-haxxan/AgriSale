@@ -22,11 +22,15 @@ export async function todayFigures(date = today()) {
   const cashIds = new Set(accounts.filter((a) => ['cash', 'bank'].includes(a.type)).map((a) => a.id));
   const cashEntries = entries.filter((e) => cashIds.has(e.accountId) && e.refType !== 'opening' && e.refType !== 'transfer');
   const s = live(sales); const p = live(purchases);
+  // Returns are dated when they are processed (even for an older sale) and reduce that day's totals.
+  const saleReturns = round2(live(sret).reduce((a, d) => a + d.total, 0));
+  const purchaseReturns = round2(live(pret).reduce((a, d) => a + d.total, 0));
+  const grossSales = round2(s.reduce((a, d) => a + d.total, 0));
+  const grossPurchases = round2(p.reduce((a, d) => a + d.total, 0));
   return {
-    sales: round2(s.reduce((a, d) => a + d.total, 0)), salesCount: s.length,
-    purchases: round2(p.reduce((a, d) => a + d.total, 0)), purchasesCount: p.length,
-    saleReturns: round2(live(sret).reduce((a, d) => a + d.total, 0)),
-    purchaseReturns: round2(live(pret).reduce((a, d) => a + d.total, 0)),
+    sales: round2(grossSales - saleReturns), grossSales, salesCount: s.length,
+    purchases: round2(grossPurchases - purchaseReturns), grossPurchases, purchasesCount: p.length,
+    saleReturns, purchaseReturns,
     cashIn: round2(cashEntries.reduce((a, e) => a + e.debit, 0)),
     cashOut: round2(cashEntries.reduce((a, e) => a + e.credit, 0)),
     txCount: s.length + p.length + live(sret).length + live(pret).length + live(vouchers).length,
@@ -61,7 +65,7 @@ export default {
         <h1>${new Date().getHours() < 12 ? t('goodMorning') : new Date().getHours() < 17 ? t('goodAfternoon') : t('goodEvening')}, ${esc(u.name.split(' ')[0])} 🌾</h1>
         <div class="hero-sub">${t('todaysSales')}</div>
         <div class="hero-sales money">${money(f.sales)}</div>
-        <div class="hero-sub">${f.salesCount} ${t('bills')} · ${t('cashIn')} ${money(f.cashIn)}</div>
+        <div class="hero-sub">${f.salesCount} ${t('bills')} · ${t('cashIn')} ${money(f.cashIn)}${f.saleReturns ? ` · ${t('returns')} −${money(f.saleReturns)}` : ''}</div>
         <div class="hero-pills">
           <a class="hero-pill ${overdue ? 'bad' : ''}" href="#/whatsapp/reminders"><i class="bi bi-bell"></i>${overdue ? `${overdueCount} ${t('overdue')} · ${money(overdue)}` : t('noOverdueCredit')}</a>
           <a class="hero-pill ${expiredN ? 'bad' : expBatches.length ? 'warn' : ''}" href="#/expiry"><i class="bi bi-hourglass-split"></i>${expiredN ? `${expiredN} ${t('expired')}` : expBatches.length ? `${expBatches.length} ${t('expiringSoon')}` : t('noExpiryAlerts')}</a>

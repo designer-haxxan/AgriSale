@@ -125,6 +125,39 @@ export const REPORTS = {
         foot: ['Total', '', '', '', '', sum(docs, 'total'), sum(docs, 'refund')] };
     },
   },
+  'supplier-purchases': {
+    title: 'Supplier purchase details', icon: 'person-vcard', group: 'Purchases', perm: 'purchase.manage', filters: ['range', 'supplier*'],
+    pickText: 'Select a supplier to view purchase details',
+    async run({ from, to, supplier }) {
+      const [purchases, returns] = await Promise.all([byDate('purchases', from, to), byDate('purchaseReturns', from, to)]);
+      const docs = live(purchases).filter((d) => d.supplierId === supplier);
+      const lines = [];
+      for (const d of docs) {
+        for (const i of await idb.getAllByIndex('purchaseItems', 'purchaseId', d.id)) {
+          lines.push({ date: d.date, at: d.createdAt, line: i.line, productId: i.productId, name: i.name, qty: i.qty, unit: i.unit, rate: i.rate, discount: i.discount || 0, amount: i.amount,
+            type: 'Purchase', no: d.number, href: `#/purchases/${d.id}`, batch: i.batchNo });
+        }
+      }
+      for (const r of live(returns).filter((x) => x.supplierId === supplier)) {
+        r.items.forEach((i, n) => {
+          const amount = i.lineAmount ?? i.amount;
+          lines.push({ date: r.date, at: r.createdAt, line: n, productId: i.productId, name: i.name, qty: -i.qty, unit: i.unit, rate: round2(amount / i.qty), discount: 0, amount: -amount,
+            type: 'Return', no: r.number, href: `#/returns/purchase/${r.id}`, batch: (i.batches || []).map((b) => b.batchNo).filter(Boolean).join(', ') });
+        });
+      }
+      lines.sort((a, b) => a.date.localeCompare(b.date) || a.at.localeCompare(b.at) || a.line - b.line);
+      const bought = sum(lines.filter((l) => l.type === 'Purchase'), 'amount');
+      const returned = round2(-sum(lines.filter((l) => l.type === 'Return'), 'amount'));
+      return {
+        title: Catalog.party('suppliers', supplier)?.name,
+        summary: [['Bills', docs.length], ['Products', new Set(lines.map((l) => l.productId)).size], ['Purchased amount', money(bought)], ['Returned amount', money(returned)], ['Net amount', money(bought - returned)]],
+        note: 'Amounts are line amounts before bill-level discount and tax.',
+        cols: [C('Date', 'date'), C('Product'), C('Qty', 'qty'), C('Unit'), C('Rate', 'money'), C('Discount', 'money'), C('Amount', 'money'), C('Type'), C('No'), C('Batch')],
+        rows: lines.map((l) => [l.date, { v: l.name, href: `#/stock/${l.productId}` }, l.qty, l.unit, l.rate, l.discount, l.amount, l.type, { v: l.no, href: l.href }, l.batch]),
+        foot: ['Total', '', '', '', '', sum(lines, 'discount'), sum(lines, 'amount'), '', '', ''],
+      };
+    },
+  },
   'product-purchases': {
     title: 'Product-wise purchases', icon: 'boxes', group: 'Purchases', perm: 'purchase.manage', filters: ['range'],
     async run({ from, to }) {
@@ -345,7 +378,7 @@ async function renderReport(el, key) {
   const run = async () => {
     Object.assign(f, Object.fromEntries(new FormData($el.find('.rep-filters')[0]).entries()));
     if ((fl.includes('customer*') && !f.customer) || (fl.includes('supplier*') && !f.supplier)) {
-      $el.find('.rep-out').html(UI.emptyState(`Select a ${fl.includes('customer*') ? 'customer' : 'supplier'} to view the ledger`, 'person')); res = null; return;
+      $el.find('.rep-out').html(UI.emptyState(rep.pickText || `Select a ${fl.includes('customer*') ? 'customer' : 'supplier'} to view the ledger`, 'person')); res = null; return;
     }
     $el.find('.rep-out').html(UI.spinner('Calculating…'));
     try {
@@ -372,7 +405,7 @@ async function renderReport(el, key) {
     downloadFile(`${key}-${fl.includes('range') ? f.from + '_' + f.to : f.date}.csv`, '﻿' + toCSV(rows), 'text/csv;charset=utf-8');
   });
   if (!(fl.includes('customer*') || fl.includes('supplier*'))) await run();
-  else $el.find('.rep-out').html(UI.emptyState(`Select a ${fl.includes('customer*') ? 'customer' : 'supplier'} to view the ledger`, 'person'));
+  else $el.find('.rep-out').html(UI.emptyState(rep.pickText || `Select a ${fl.includes('customer*') ? 'customer' : 'supplier'} to view the ledger`, 'person'));
 }
 
 export default {
